@@ -1,0 +1,11 @@
+ First Name , Last Name ,Email, Phone ,City
+ Ada ,Lovelace, ada@example.com ,0803 000 0001,Lagos
+Grace,Hopper,grace@example.com,,Abuja
+ Alan ,Turing, alan@example.com ,0803 000 0003 , Lagos
+,,, 0803 000 0004 ,Kano
+Katherine,Johnson,katherine@example.com,0803 000 0005,
+ Ada ,Lovelace, ada@example.com ,0803 000 0001,Lagos
+Chinua,Achebe,chinua@example.com,0803 000 0007,Enugu
+
+"",,broken-email,0803 000 0009,Abuja
+Ada,Lovelace,ada@example.com,0803 000 0001,Lagos
