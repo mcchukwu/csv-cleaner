@@ -25,6 +25,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="show columns and row count",
     )
     inspect_parser.add_argument("path", type=Path, help="CSV file to inspect")
+    inspect_parser.add_argument(
+        "--missing",
+        action="store_true",
+        help="show missing value counts",
+    )
     return parser
 
 
@@ -33,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "inspect":
         table = read_table(args.path)
-        print_inspection(table)
+        print_inspection(table, show_missing=args.missing)
         return 0
     parser.error(f"unknown command: {args.command}")
     return 2
