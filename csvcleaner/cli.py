@@ -6,6 +6,7 @@ from pathlib import Path
 from . import __version__
 from .inspect import print_inspection
 from .reader import read_table
+from .validate import check_required_columns, print_validation
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +36,19 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="show repeated records",
     )
+
+    validate_parser = subparsers.add_parser(
+        "validate",
+        help="check required columns",
+    )
+    validate_parser.add_argument("path", type=Path, help="CSV file to validate")
+    validate_parser.add_argument(
+        "--required",
+        action="append",
+        default=[],
+        metavar="COLUMN",
+        help="column that must be present (repeatable)",
+    )
     return parser
 
 
@@ -49,5 +63,9 @@ def main(argv: list[str] | None = None) -> int:
             show_duplicates=args.duplicates,
         )
         return 0
+    if args.command == "validate":
+        table = read_table(args.path)
+        checks = check_required_columns(table, args.required)
+        return 0 if print_validation(checks) else 1
     parser.error(f"unknown command: {args.command}")
     return 2
