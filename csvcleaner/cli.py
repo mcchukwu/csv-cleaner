@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 
 from . import __version__
+from .clean import trim_table, write_table
 from .inspect import print_inspection
 from .reader import read_table
 from .validate import check_required_columns, print_validation
@@ -49,6 +50,19 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="COLUMN",
         help="column that must be present (repeatable)",
     )
+
+    clean_parser = subparsers.add_parser(
+        "clean",
+        help="trim values and write a new file",
+    )
+    clean_parser.add_argument("path", type=Path, help="CSV file to clean")
+    clean_parser.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        metavar="PATH",
+        help="cleaned CSV file to write",
+    )
     return parser
 
 
@@ -67,5 +81,11 @@ def main(argv: list[str] | None = None) -> int:
         table = read_table(args.path)
         checks = check_required_columns(table, args.required)
         return 0 if print_validation(checks) else 1
+    if args.command == "clean":
+        table = read_table(args.path)
+        cleaned = trim_table(table)
+        write_table(cleaned, args.output)
+        print(f"Wrote {cleaned.row_count} rows to {args.output}")
+        return 0
     parser.error(f"unknown command: {args.command}")
     return 2
