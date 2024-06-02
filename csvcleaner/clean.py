@@ -20,3 +20,11 @@ def write_table(table: Table, path: Path) -> None:
         writer = csv.writer(handle)
         writer.writerow(table.headers)
         writer.writerows(table.rows)
+
+
+def count_changed_rows(original: Table, cleaned: Table) -> int:
+    return sum(
+        1
+        for before, after in zip(original.rows, cleaned.rows)
+        if before != after
+    )

@@ -4,9 +4,10 @@ import argparse
 from pathlib import Path
 
 from . import __version__
-from .clean import trim_table, write_table
+from .clean import count_changed_rows, trim_table, write_table
 from .inspect import print_inspection
 from .reader import read_table
+from .report import print_summary, summarise
 from .validate import check_required_columns, print_validation
 
 
@@ -76,16 +77,30 @@ def main(argv: list[str] | None = None) -> int:
             show_missing=args.missing,
             show_duplicates=args.duplicates,
         )
+        print()
+        print_summary(summarise(table))
         return 0
     if args.command == "validate":
         table = read_table(args.path)
         checks = check_required_columns(table, args.required)
-        return 0 if print_validation(checks) else 1
+        ok = print_validation(checks)
+        print()
+        print_summary(
+            summarise(table, invalid=0 if ok else table.row_count)
+        )
+        return 0 if ok else 1
     if args.command == "clean":
         table = read_table(args.path)
         cleaned = trim_table(table)
         write_table(cleaned, args.output)
         print(f"Wrote {cleaned.row_count} rows to {args.output}")
+        print()
+        print_summary(
+            summarise(
+                cleaned,
+                changed=count_changed_rows(table, cleaned),
+            )
+        )
         return 0
     parser.error(f"unknown command: {args.command}")
     return 2
