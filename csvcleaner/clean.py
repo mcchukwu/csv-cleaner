@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from .errors import UsageError
 from .models import Table
 
 
@@ -16,10 +17,19 @@ def trim_table(table: Table) -> Table:
 
 
 def write_table(table: Table, path: Path) -> None:
-    with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(table.headers)
-        writer.writerows(table.rows)
+    try:
+        with path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(table.headers)
+            writer.writerows(table.rows)
+    except IsADirectoryError as exc:
+        raise UsageError(f"not a file: {path}") from exc
+    except FileNotFoundError as exc:
+        raise UsageError(
+            f"output directory does not exist: {path.parent}"
+        ) from exc
+    except OSError as exc:
+        raise UsageError(f"cannot write {path}: {exc.strerror or exc}") from exc
 
 
 def count_changed_rows(original: Table, cleaned: Table) -> int:

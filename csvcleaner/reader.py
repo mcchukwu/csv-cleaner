@@ -3,19 +3,34 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from .errors import DataError, UsageError
 from .models import Table
 
 
-class EmptyFileError(Exception):
+class EmptyFileError(DataError):
     """Raised when a CSV file has no header row."""
 
 
 def read_table(path: Path) -> Table:
-    with path.open("r", encoding="utf-8", newline="") as handle:
-        reader = csv.reader(handle)
+    try:
+        handle = path.open("r", encoding="utf-8", newline="")
+    except FileNotFoundError as exc:
+        raise UsageError(f"file not found: {path}") from exc
+    except IsADirectoryError as exc:
+        raise UsageError(f"not a file: {path}") from exc
+    except OSError as exc:
+        raise UsageError(f"cannot read {path}: {exc.strerror or exc}") from exc
+
+    with handle:
+        reader = csv.reader(handle, strict=True)
         try:
             headers = next(reader)
+            rows = [tuple(row) for row in reader if row]
         except StopIteration as exc:
-            raise EmptyFileError(f"{path} is empty") from exc
-        rows = [tuple(row) for row in reader if row]
+            raise EmptyFileError(f"file is empty: {path}") from exc
+        except UnicodeDecodeError as exc:
+            raise DataError(f"could not decode {path}: {exc.reason}") from exc
+        except csv.Error as exc:
+            raise DataError(f"could not parse {path}: {exc}") from exc
+
     return Table(path=path, headers=tuple(headers), rows=tuple(rows))

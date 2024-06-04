@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 from . import __version__
 from .clean import count_changed_rows, trim_table, write_table
+from .errors import DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
 from .report import print_summary, summarise
@@ -67,9 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = build_parser()
-    args = parser.parse_args(argv)
+def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
         table = read_table(args.path)
         print_inspection(
@@ -102,5 +102,17 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 0
-    parser.error(f"unknown command: {args.command}")
-    return 2
+    raise UsageError(f"unknown command: {args.command}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return run(args)
+    except DataError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except UsageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
