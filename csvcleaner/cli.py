@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import __version__
 from .clean import count_changed_rows, trim_table, write_table
-from .columns import find_column, print_column_values
+from .columns import find_column, print_column_stats, print_column_values
 from .errors import DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
@@ -46,6 +46,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="show first distinct values for a column",
     )
+    inspect_parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="show filled, missing and distinct counts per column",
+    )
 
     validate_parser = subparsers.add_parser(
         "validate",
@@ -83,6 +88,9 @@ def run(args: argparse.Namespace) -> int:
             show_missing=args.missing,
             show_duplicates=args.duplicates,
         )
+        if args.stats:
+            print()
+            print_column_stats(table)
         if args.column is not None:
             index = find_column(table, args.column)
             print()
