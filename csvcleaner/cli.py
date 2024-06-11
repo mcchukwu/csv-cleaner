@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from .columns import find_column, print_column_stats, print_column_values
 from .errors import DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
-from .report import print_summary, summarise
+from .report import inspection_payload, print_summary, summarise
 from .validate import check_required_columns, print_validation
 
 
@@ -51,6 +52,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="show filled, missing and distinct counts per column",
     )
+    inspect_parser.add_argument(
+        "--json",
+        action="store_true",
+        help="print the inspection as JSON",
+    )
 
     validate_parser = subparsers.add_parser(
         "validate",
@@ -83,6 +89,16 @@ def build_parser() -> argparse.ArgumentParser:
 def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
         table = read_table(args.path)
+        if args.json:
+            payload = inspection_payload(
+                table,
+                missing=args.missing,
+                duplicates=args.duplicates,
+                stats=args.stats,
+                column=args.column,
+            )
+            print(json.dumps(payload, indent=2))
+            return 0
         print_inspection(
             table,
             show_missing=args.missing,
