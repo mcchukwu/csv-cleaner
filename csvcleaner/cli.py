@@ -8,7 +8,7 @@ from pathlib import Path
 from . import __version__
 from .clean import count_changed_rows, trim_table, write_table
 from .columns import find_column, print_column_stats, print_column_values
-from .errors import DataError, UsageError
+from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
 from .report import inspection_payload, print_summary, summarise
@@ -98,7 +98,7 @@ def run(args: argparse.Namespace) -> int:
                 column=args.column,
             )
             print(json.dumps(payload, indent=2))
-            return 0
+            return EXIT_OK
         print_inspection(
             table,
             show_missing=args.missing,
@@ -113,7 +113,7 @@ def run(args: argparse.Namespace) -> int:
             print_column_values(table, index)
         print()
         print_summary(summarise(table))
-        return 0
+        return EXIT_OK
     if args.command == "validate":
         table = read_table(args.path)
         checks = check_required_columns(table, args.required)
@@ -122,7 +122,7 @@ def run(args: argparse.Namespace) -> int:
         print_summary(
             summarise(table, invalid=0 if ok else table.row_count)
         )
-        return 0 if ok else 1
+        return EXIT_OK if ok else EXIT_DATA
     if args.command == "clean":
         table = read_table(args.path)
         cleaned = trim_table(table)
@@ -135,7 +135,7 @@ def run(args: argparse.Namespace) -> int:
                 changed=count_changed_rows(table, cleaned),
             )
         )
-        return 0
+        return EXIT_OK
     raise UsageError(f"unknown command: {args.command}")
 
 
@@ -146,7 +146,7 @@ def main(argv: list[str] | None = None) -> int:
         return run(args)
     except DataError as exc:
         print(f"error: {exc}", file=sys.stderr)
-        return 1
+        return EXIT_DATA
     except UsageError as exc:
         print(f"error: {exc}", file=sys.stderr)
-        return 2
+        return EXIT_USAGE
