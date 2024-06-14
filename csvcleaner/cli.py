@@ -12,7 +12,12 @@ from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
 from .report import inspection_payload, print_summary, summarise
-from .validate import check_required_columns, print_validation
+from .validate import (
+    check_required_columns,
+    check_required_fields,
+    print_issues,
+    print_validation,
+)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,6 +75,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="COLUMN",
         help="column that must be present (repeatable)",
     )
+    validate_parser.add_argument(
+        "--required-field",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="column that must have a value in every row (repeatable)",
+    )
 
     clean_parser = subparsers.add_parser(
         "clean",
@@ -118,11 +130,24 @@ def run(args: argparse.Namespace) -> int:
         table = read_table(args.path)
         checks = check_required_columns(table, args.required)
         ok = print_validation(checks)
+
+        invalid_records: set[int] = set()
+        if args.required_field:
+            field_issues = check_required_fields(table, args.required_field)
+            invalid_records.update(issue.record for issue in field_issues)
+            print()
+            print_issues(
+                "Required fields",
+                field_issues,
+                none_message="no blank values",
+            )
+
         print()
-        print_summary(
-            summarise(table, invalid=0 if ok else table.row_count)
-        )
-        return EXIT_OK if ok else EXIT_DATA
+        invalid = 0 if ok else table.row_count
+        if ok:
+            invalid = len(invalid_records)
+        print_summary(summarise(table, invalid=invalid))
+        return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
         table = read_table(args.path)
         cleaned = trim_table(table)
