@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from .columns import find_column
 from .inspect import value_at
 from .models import Table
+
+EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 @dataclass(frozen=True)
@@ -81,3 +84,24 @@ def print_issues(
         return
     for issue in issues:
         print(f"  record {issue.record}: {issue.column} {issue.message}")
+
+
+def check_emails(
+    table: Table,
+    names: list[str],
+) -> tuple[RowIssue, ...]:
+    issues: list[RowIssue] = []
+    for name in names:
+        index = find_column(table, name)
+        column = table.headers[index].strip()
+        for record, row in enumerate(table.rows, start=2):
+            value = value_at(row, index).strip()
+            if value and not EMAIL_PATTERN.fullmatch(value):
+                issues.append(
+                    RowIssue(
+                        record=record,
+                        column=column,
+                        message=f"{value!r} is not an email address",
+                    )
+                )
+    return tuple(sorted(issues, key=lambda issue: (issue.record, issue.column)))

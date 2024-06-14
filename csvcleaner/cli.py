@@ -13,6 +13,7 @@ from .inspect import print_inspection
 from .reader import read_table
 from .report import inspection_payload, print_summary, summarise
 from .validate import (
+    check_emails,
     check_required_columns,
     check_required_fields,
     print_issues,
@@ -82,6 +83,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="column that must have a value in every row (repeatable)",
     )
+    validate_parser.add_argument(
+        "--email",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="column of email addresses to check (repeatable)",
+    )
 
     clean_parser = subparsers.add_parser(
         "clean",
@@ -140,6 +148,16 @@ def run(args: argparse.Namespace) -> int:
                 "Required fields",
                 field_issues,
                 none_message="no blank values",
+            )
+
+        if args.email:
+            email_issues = check_emails(table, args.email)
+            invalid_records.update(issue.record for issue in email_issues)
+            print()
+            print_issues(
+                "Emails",
+                email_issues,
+                none_message="no invalid addresses",
             )
 
         print()
