@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 
 from .columns import find_column
 from .inspect import value_at
 from .models import Table
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 @dataclass(frozen=True)
@@ -90,18 +93,55 @@ def check_emails(
     table: Table,
     names: list[str],
 ) -> tuple[RowIssue, ...]:
+    return _check_column(
+        table,
+        names,
+        is_valid=lambda value: EMAIL_PATTERN.fullmatch(value) is not None,
+        message="is not an email address",
+    )
+
+
+def _check_column(
+    table: Table,
+    names: list[str],
+    *,
+    is_valid: Callable[[str], bool],
+    message: str,
+) -> tuple[RowIssue, ...]:
     issues: list[RowIssue] = []
     for name in names:
         index = find_column(table, name)
         column = table.headers[index].strip()
         for record, row in enumerate(table.rows, start=2):
             value = value_at(row, index).strip()
-            if value and not EMAIL_PATTERN.fullmatch(value):
+            if value and not is_valid(value):
                 issues.append(
                     RowIssue(
                         record=record,
                         column=column,
-                        message=f"{value!r} is not an email address",
+                        message=f"{value!r} {message}",
                     )
                 )
     return tuple(sorted(issues, key=lambda issue: (issue.record, issue.column)))
+
+
+def _is_iso_date(value: str) -> bool:
+    if not DATE_PATTERN.fullmatch(value):
+        return False
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def check_dates(
+    table: Table,
+    names: list[str],
+) -> tuple[RowIssue, ...]:
+    return _check_column(
+        table,
+        names,
+        is_valid=_is_iso_date,
+        message="is not an ISO date",
+    )
