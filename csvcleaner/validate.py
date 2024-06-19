@@ -11,6 +11,7 @@ from .models import Table
 
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
+NUMBER_PATTERN = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 
 
 @dataclass(frozen=True)
@@ -144,4 +145,16 @@ def check_dates(
         names,
         is_valid=_is_iso_date,
         message="is not an ISO date",
+    )
+
+
+def check_numbers(
+    table: Table,
+    names: list[str],
+) -> tuple[RowIssue, ...]:
+    return _check_column(
+        table,
+        names,
+        is_valid=lambda value: NUMBER_PATTERN.fullmatch(value) is not None,
+        message="is not a number",
     )

@@ -15,6 +15,7 @@ from .report import inspection_payload, print_summary, summarise
 from .validate import (
     check_dates,
     check_emails,
+    check_numbers,
     check_required_columns,
     check_required_fields,
     print_issues,
@@ -98,6 +99,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="column of ISO dates to check (repeatable)",
     )
+    validate_parser.add_argument(
+        "--number",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="column of numbers to check (repeatable)",
+    )
 
     clean_parser = subparsers.add_parser(
         "clean",
@@ -176,6 +184,16 @@ def run(args: argparse.Namespace) -> int:
                 "Dates",
                 date_issues,
                 none_message="no invalid dates",
+            )
+
+        if args.number:
+            number_issues = check_numbers(table, args.number)
+            invalid_records.update(issue.record for issue in number_issues)
+            print()
+            print_issues(
+                "Numbers",
+                number_issues,
+                none_message="no invalid numbers",
             )
 
         print()
