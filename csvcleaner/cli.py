@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .clean import count_changed_rows, trim_table, write_table
+from .clean import count_changed_rows, drop_incomplete, trim_table, write_table
 from .columns import find_column, print_column_stats, print_column_values
 from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .inspect import print_inspection
@@ -119,6 +119,18 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="PATH",
         help="cleaned CSV file to write",
     )
+    clean_parser.add_argument(
+        "--drop-incomplete",
+        action="store_true",
+        help="drop rows with a blank required field",
+    )
+    clean_parser.add_argument(
+        "--required-field",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="required column for --drop-incomplete (repeatable)",
+    )
     return parser
 
 
@@ -204,14 +216,32 @@ def run(args: argparse.Namespace) -> int:
         return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
         table = read_table(args.path)
-        cleaned = trim_table(table)
-        write_table(cleaned, args.output)
-        print(f"Wrote {cleaned.row_count} rows to {args.output}")
+        prepared = trim_table(table)
+        changed = count_changed_rows(table, prepared)
+        current = prepared
+        dropped = 0
+
+        if args.drop_incomplete:
+            if not args.required_field:
+                raise UsageError(
+                    "--drop-incomplete needs at least one --required-field"
+                )
+            current, dropped = drop_incomplete(current, args.required_field)
+            label = "row" if dropped == 1 else "rows"
+            print(f"Dropped {dropped} incomplete {label}")
+        elif args.required_field:
+            raise UsageError(
+                "--required-field only applies with --drop-incomplete"
+            )
+
+        write_table(current, args.output)
+        print(f"Wrote {current.row_count} rows to {args.output}")
         print()
         print_summary(
             summarise(
-                cleaned,
-                changed=count_changed_rows(table, cleaned),
+                prepared,
+                invalid=dropped,
+                changed=changed,
             )
         )
         return EXIT_OK

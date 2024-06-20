@@ -3,7 +3,9 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from .columns import find_column
 from .errors import UsageError
+from .inspect import value_at
 from .models import Table
 
 
@@ -38,3 +40,17 @@ def count_changed_rows(original: Table, cleaned: Table) -> int:
         for before, after in zip(original.rows, cleaned.rows)
         if before != after
     )
+
+
+def drop_incomplete(
+    table: Table,
+    required: list[str],
+) -> tuple[Table, int]:
+    indices = [find_column(table, name) for name in required]
+    rows = tuple(
+        row
+        for row in table.rows
+        if all(value_at(row, index).strip() for index in indices)
+    )
+    dropped = table.row_count - len(rows)
+    return Table(path=table.path, headers=table.headers, rows=rows), dropped
