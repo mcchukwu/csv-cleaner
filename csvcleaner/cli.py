@@ -6,7 +6,13 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .clean import count_changed_rows, drop_incomplete, trim_table, write_table
+from .clean import (
+    count_changed_rows,
+    dedupe,
+    drop_incomplete,
+    trim_table,
+    write_table,
+)
 from .columns import find_column, print_column_stats, print_column_values
 from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .inspect import print_inspection
@@ -131,6 +137,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="required column for --drop-incomplete (repeatable)",
     )
+    clean_parser.add_argument(
+        "--dedupe",
+        action="store_true",
+        help="remove repeated rows after trimming",
+    )
     return parser
 
 
@@ -233,6 +244,11 @@ def run(args: argparse.Namespace) -> int:
             raise UsageError(
                 "--required-field only applies with --drop-incomplete"
             )
+
+        if args.dedupe:
+            current, removed = dedupe(current)
+            label = "row" if removed == 1 else "rows"
+            print(f"Removed {removed} duplicate {label}")
 
         write_table(current, args.output)
         print(f"Wrote {current.row_count} rows to {args.output}")

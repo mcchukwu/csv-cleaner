@@ -54,3 +54,15 @@ def drop_incomplete(
     )
     dropped = table.row_count - len(rows)
     return Table(path=table.path, headers=table.headers, rows=rows), dropped
+
+
+def dedupe(table: Table) -> tuple[Table, int]:
+    seen: set[tuple[str, ...]] = set()
+    rows: list[tuple[str, ...]] = []
+    for row in table.rows:
+        if row in seen:
+            continue
+        seen.add(row)
+        rows.append(row)
+    removed = table.row_count - len(rows)
+    return Table(path=table.path, headers=table.headers, rows=tuple(rows)), removed
