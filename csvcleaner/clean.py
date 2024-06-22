@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+from collections.abc import Callable
 from pathlib import Path
 
 from .columns import find_column
@@ -66,3 +67,37 @@ def dedupe(table: Table) -> tuple[Table, int]:
         rows.append(row)
     removed = table.row_count - len(rows)
     return Table(path=table.path, headers=table.headers, rows=tuple(rows)), removed
+
+
+def transform_column(
+    table: Table,
+    index: int,
+    transform: Callable[[str], str],
+) -> Table:
+    rows = tuple(
+        tuple(
+            transform(value) if position == index else value
+            for position, value in enumerate(row)
+        )
+        for row in table.rows
+    )
+    return Table(path=table.path, headers=table.headers, rows=rows)
+
+
+def apply_case(
+    table: Table,
+    *,
+    lower: list[str] | None = None,
+    upper: list[str] | None = None,
+    title: list[str] | None = None,
+) -> Table:
+    steps = (
+        (lower or [], str.lower),
+        (upper or [], str.upper),
+        (title or [], str.title),
+    )
+    for names, transform in steps:
+        for name in names:
+            index = find_column(table, name)
+            table = transform_column(table, index, transform)
+    return table

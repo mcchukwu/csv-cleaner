@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import __version__
 from .clean import (
+    apply_case,
     count_changed_rows,
     dedupe,
     drop_incomplete,
@@ -142,6 +143,27 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="remove repeated rows after trimming",
     )
+    clean_parser.add_argument(
+        "--lower",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="lowercase a column (repeatable)",
+    )
+    clean_parser.add_argument(
+        "--upper",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="uppercase a column (repeatable)",
+    )
+    clean_parser.add_argument(
+        "--title",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="title-case a column (repeatable)",
+    )
     return parser
 
 
@@ -228,6 +250,12 @@ def run(args: argparse.Namespace) -> int:
     if args.command == "clean":
         table = read_table(args.path)
         prepared = trim_table(table)
+        prepared = apply_case(
+            prepared,
+            lower=args.lower,
+            upper=args.upper,
+            title=args.title,
+        )
         changed = count_changed_rows(table, prepared)
         current = prepared
         dropped = 0
