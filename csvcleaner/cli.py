@@ -11,6 +11,7 @@ from .clean import (
     count_changed_rows,
     dedupe,
     drop_incomplete,
+    normalise_headers,
     trim_table,
     write_table,
 )
@@ -164,6 +165,11 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="title-case a column (repeatable)",
     )
+    clean_parser.add_argument(
+        "--normalise-headers",
+        action="store_true",
+        help="trim headers and convert them to snake_case",
+    )
     return parser
 
 
@@ -277,6 +283,9 @@ def run(args: argparse.Namespace) -> int:
             current, removed = dedupe(current)
             label = "row" if removed == 1 else "rows"
             print(f"Removed {removed} duplicate {label}")
+
+        if args.normalise_headers:
+            current = normalise_headers(current)
 
         write_table(current, args.output)
         print(f"Wrote {current.row_count} rows to {args.output}")

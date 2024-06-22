@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -101,3 +102,13 @@ def apply_case(
             index = find_column(table, name)
             table = transform_column(table, index, transform)
     return table
+
+
+def normalise_headers(table: Table) -> Table:
+    headers = tuple(snake_case(header) for header in table.headers)
+    return Table(path=table.path, headers=headers, rows=table.rows)
+
+
+def snake_case(value: str) -> str:
+    cleaned = re.sub(r"[^0-9a-zA-Z]+", "_", value.strip())
+    return cleaned.strip("_").lower()
