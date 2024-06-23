@@ -112,3 +112,21 @@ def normalise_headers(table: Table) -> Table:
 def snake_case(value: str) -> str:
     cleaned = re.sub(r"[^0-9a-zA-Z]+", "_", value.strip())
     return cleaned.strip("_").lower()
+
+
+def parse_columns(spec: str) -> list[str]:
+    names = [part.strip() for part in spec.split(",")]
+    if not spec.strip() or any(not name for name in names):
+        raise UsageError("--columns needs a comma-separated list of columns")
+    return names
+
+
+def select_columns(table: Table, spec: str) -> Table:
+    names = parse_columns(spec)
+    indices = [find_column(table, name) for name in names]
+    headers = tuple(table.headers[index] for index in indices)
+    rows = tuple(
+        tuple(value_at(row, index) for index in indices)
+        for row in table.rows
+    )
+    return Table(path=table.path, headers=headers, rows=rows)

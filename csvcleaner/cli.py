@@ -12,6 +12,7 @@ from .clean import (
     dedupe,
     drop_incomplete,
     normalise_headers,
+    select_columns,
     trim_table,
     write_table,
 )
@@ -170,6 +171,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="trim headers and convert them to snake_case",
     )
+    clean_parser.add_argument(
+        "--columns",
+        metavar="NAME,NAME",
+        help="keep and order these columns in the output",
+    )
     return parser
 
 
@@ -283,6 +289,9 @@ def run(args: argparse.Namespace) -> int:
             current, removed = dedupe(current)
             label = "row" if removed == 1 else "rows"
             print(f"Removed {removed} duplicate {label}")
+
+        if args.columns is not None:
+            current = select_columns(current, args.columns)
 
         if args.normalise_headers:
             current = normalise_headers(current)
