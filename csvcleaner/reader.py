@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 
+from .delimiters import check_delimiter
 from .errors import DataError, UsageError
 from .models import Table
 
@@ -11,7 +12,8 @@ class EmptyFileError(DataError):
     """Raised when a CSV file has no header row."""
 
 
-def read_table(path: Path) -> Table:
+def read_table(path: Path, *, delimiter: str = ",") -> Table:
+    delimiter = check_delimiter(delimiter)
     try:
         handle = path.open("r", encoding="utf-8", newline="")
     except FileNotFoundError as exc:
@@ -22,7 +24,7 @@ def read_table(path: Path) -> Table:
         raise UsageError(f"cannot read {path}: {exc.strerror or exc}") from exc
 
     with handle:
-        reader = csv.reader(handle, strict=True)
+        reader = csv.reader(handle, delimiter=delimiter, strict=True)
         try:
             headers = next(reader)
             rows = [tuple(row) for row in reader if row]

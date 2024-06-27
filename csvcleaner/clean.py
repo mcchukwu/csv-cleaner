@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .columns import find_column
+from .delimiters import check_delimiter
 from .errors import UsageError
 from .inspect import value_at
 from .models import Table
@@ -20,10 +21,16 @@ def trim_table(table: Table) -> Table:
     return Table(path=table.path, headers=headers, rows=rows)
 
 
-def write_table(table: Table, path: Path) -> None:
+def write_table(
+    table: Table,
+    path: Path,
+    *,
+    delimiter: str = ",",
+) -> None:
+    delimiter = check_delimiter(delimiter)
     try:
         with path.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.writer(handle)
+            writer = csv.writer(handle, delimiter=delimiter)
             writer.writerow(table.headers)
             writer.writerows(table.rows)
     except IsADirectoryError as exc:

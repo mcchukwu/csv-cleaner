@@ -75,6 +75,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print the inspection as JSON",
     )
+    inspect_parser.add_argument(
+        "--delimiter",
+        default=",",
+        metavar="CHAR",
+        help="input delimiter (default: comma)",
+    )
 
     validate_parser = subparsers.add_parser(
         "validate",
@@ -115,6 +121,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="NAME",
         help="column of numbers to check (repeatable)",
+    )
+    validate_parser.add_argument(
+        "--delimiter",
+        default=",",
+        metavar="CHAR",
+        help="input delimiter (default: comma)",
     )
 
     clean_parser = subparsers.add_parser(
@@ -184,12 +196,24 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="OLD=NEW",
         help="rename a column in the output (repeatable)",
     )
+    clean_parser.add_argument(
+        "--delimiter",
+        default=",",
+        metavar="CHAR",
+        help="input delimiter (default: comma)",
+    )
+    clean_parser.add_argument(
+        "--out-delimiter",
+        default=",",
+        metavar="CHAR",
+        help="output delimiter (default: comma)",
+    )
     return parser
 
 
 def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
-        table = read_table(args.path)
+        table = read_table(args.path, delimiter=args.delimiter)
         if args.json:
             payload = inspection_payload(
                 table,
@@ -216,7 +240,7 @@ def run(args: argparse.Namespace) -> int:
         print_summary(summarise(table))
         return EXIT_OK
     if args.command == "validate":
-        table = read_table(args.path)
+        table = read_table(args.path, delimiter=args.delimiter)
         checks = check_required_columns(table, args.required)
         ok = print_validation(checks)
 
@@ -268,7 +292,7 @@ def run(args: argparse.Namespace) -> int:
         print_summary(summarise(table, invalid=invalid))
         return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
-        table = read_table(args.path)
+        table = read_table(args.path, delimiter=args.delimiter)
         prepared = trim_table(table)
         prepared = apply_case(
             prepared,
@@ -307,7 +331,7 @@ def run(args: argparse.Namespace) -> int:
         if args.normalise_headers:
             current = normalise_headers(current)
 
-        write_table(current, args.output)
+        write_table(current, args.output, delimiter=args.out_delimiter)
         print(f"Wrote {current.row_count} rows to {args.output}")
         print()
         print_summary(
