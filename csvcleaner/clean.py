@@ -130,3 +130,22 @@ def select_columns(table: Table, spec: str) -> Table:
         for row in table.rows
     )
     return Table(path=table.path, headers=headers, rows=rows)
+
+
+def parse_rename(spec: str) -> tuple[str, str]:
+    if "=" not in spec:
+        raise UsageError(f"--rename needs OLD=NEW: {spec}")
+    old, new = spec.split("=", 1)
+    old = old.strip()
+    new = new.strip()
+    if not old or not new:
+        raise UsageError(f"--rename needs OLD=NEW: {spec}")
+    return old, new
+
+
+def rename_columns(table: Table, assignments: list[str]) -> Table:
+    headers = list(table.headers)
+    for spec in assignments:
+        old, new = parse_rename(spec)
+        headers[find_column(table, old)] = new
+    return Table(path=table.path, headers=tuple(headers), rows=table.rows)

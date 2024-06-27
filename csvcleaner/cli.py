@@ -12,6 +12,7 @@ from .clean import (
     dedupe,
     drop_incomplete,
     normalise_headers,
+    rename_columns,
     select_columns,
     trim_table,
     write_table,
@@ -176,6 +177,13 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME,NAME",
         help="keep and order these columns in the output",
     )
+    clean_parser.add_argument(
+        "--rename",
+        action="append",
+        default=[],
+        metavar="OLD=NEW",
+        help="rename a column in the output (repeatable)",
+    )
     return parser
 
 
@@ -292,6 +300,9 @@ def run(args: argparse.Namespace) -> int:
 
         if args.columns is not None:
             current = select_columns(current, args.columns)
+
+        if args.rename:
+            current = rename_columns(current, args.rename)
 
         if args.normalise_headers:
             current = normalise_headers(current)
