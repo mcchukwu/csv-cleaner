@@ -18,6 +18,7 @@ from .clean import (
     write_table,
 )
 from .columns import find_column, print_column_stats, print_column_values
+from .delimiters import check_delimiter
 from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
@@ -137,7 +138,6 @@ def build_parser() -> argparse.ArgumentParser:
     clean_parser.add_argument(
         "--output",
         type=Path,
-        required=True,
         metavar="PATH",
         help="cleaned CSV file to write",
     )
@@ -207,6 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=",",
         metavar="CHAR",
         help="output delimiter (default: comma)",
+    )
+    clean_parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report what would change without writing a file",
     )
     return parser
 
@@ -292,6 +297,11 @@ def run(args: argparse.Namespace) -> int:
         print_summary(summarise(table, invalid=invalid))
         return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
+        if args.output is None and not args.dry_run:
+            raise UsageError(
+                "--output is required unless --dry-run is used"
+            )
+        check_delimiter(args.out_delimiter)
         table = read_table(args.path, delimiter=args.delimiter)
         prepared = trim_table(table)
         prepared = apply_case(
@@ -331,8 +341,20 @@ def run(args: argparse.Namespace) -> int:
         if args.normalise_headers:
             current = normalise_headers(current)
 
-        write_table(current, args.output, delimiter=args.out_delimiter)
-        print(f"Wrote {current.row_count} rows to {args.output}")
+        if args.dry_run:
+            print("Dry run: no file written")
+            if args.output is not None:
+                print(f"Would write {current.row_count} rows to {args.output}")
+            else:
+                print(f"Would write {current.row_count} rows")
+        else:
+            write_table(
+                current,
+                args.output,
+                delimiter=args.out_delimiter,
+            )
+            print(f"Wrote {current.row_count} rows to {args.output}")
+
         print()
         print_summary(
             summarise(
