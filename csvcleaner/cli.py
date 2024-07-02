@@ -82,6 +82,12 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="CHAR",
         help="input delimiter (default: comma)",
     )
+    inspect_parser.add_argument(
+        "--encoding",
+        default="utf-8",
+        metavar="NAME",
+        help="text encoding (default: utf-8)",
+    )
 
     validate_parser = subparsers.add_parser(
         "validate",
@@ -128,6 +134,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=",",
         metavar="CHAR",
         help="input delimiter (default: comma)",
+    )
+    validate_parser.add_argument(
+        "--encoding",
+        default="utf-8",
+        metavar="NAME",
+        help="text encoding (default: utf-8)",
     )
 
     clean_parser = subparsers.add_parser(
@@ -203,6 +215,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="input delimiter (default: comma)",
     )
     clean_parser.add_argument(
+        "--encoding",
+        default="utf-8",
+        metavar="NAME",
+        help="text encoding for reading and writing (default: utf-8)",
+    )
+    clean_parser.add_argument(
         "--out-delimiter",
         default=",",
         metavar="CHAR",
@@ -218,7 +236,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
-        table = read_table(args.path, delimiter=args.delimiter)
+        table = read_table(
+            args.path,
+            delimiter=args.delimiter,
+            encoding=args.encoding,
+        )
         if args.json:
             payload = inspection_payload(
                 table,
@@ -245,7 +267,11 @@ def run(args: argparse.Namespace) -> int:
         print_summary(summarise(table))
         return EXIT_OK
     if args.command == "validate":
-        table = read_table(args.path, delimiter=args.delimiter)
+        table = read_table(
+            args.path,
+            delimiter=args.delimiter,
+            encoding=args.encoding,
+        )
         checks = check_required_columns(table, args.required)
         ok = print_validation(checks)
 
@@ -302,7 +328,11 @@ def run(args: argparse.Namespace) -> int:
                 "--output is required unless --dry-run is used"
             )
         check_delimiter(args.out_delimiter)
-        table = read_table(args.path, delimiter=args.delimiter)
+        table = read_table(
+            args.path,
+            delimiter=args.delimiter,
+            encoding=args.encoding,
+        )
         prepared = trim_table(table)
         prepared = apply_case(
             prepared,
@@ -352,6 +382,7 @@ def run(args: argparse.Namespace) -> int:
                 current,
                 args.output,
                 delimiter=args.out_delimiter,
+                encoding=args.encoding,
             )
             print(f"Wrote {current.row_count} rows to {args.output}")
 

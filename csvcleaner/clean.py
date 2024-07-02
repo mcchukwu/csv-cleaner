@@ -5,6 +5,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
+from .charsets import check_encoding
 from .columns import find_column
 from .delimiters import check_delimiter
 from .errors import UsageError
@@ -26,10 +27,12 @@ def write_table(
     path: Path,
     *,
     delimiter: str = ",",
+    encoding: str = "utf-8",
 ) -> None:
     delimiter = check_delimiter(delimiter)
+    encoding = check_encoding(encoding)
     try:
-        with path.open("w", encoding="utf-8", newline="") as handle:
+        with path.open("w", encoding=encoding, newline="") as handle:
             writer = csv.writer(handle, delimiter=delimiter)
             writer.writerow(table.headers)
             writer.writerows(table.rows)
