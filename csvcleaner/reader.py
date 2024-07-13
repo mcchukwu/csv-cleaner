@@ -34,6 +34,8 @@ def read_table(
         reader = csv.reader(handle, delimiter=delimiter, strict=True)
         try:
             headers = next(reader)
+            if headers and headers[0].startswith("\ufeff"):
+                headers[0] = headers[0][1:]
             rows = [tuple(row) for row in reader if row]
         except StopIteration as exc:
             raise EmptyFileError(f"file is empty: {path}") from exc
