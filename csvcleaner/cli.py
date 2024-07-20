@@ -78,9 +78,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     inspect_parser.add_argument(
         "--delimiter",
-        default=",",
         metavar="CHAR",
-        help="input delimiter (default: comma)",
+        help="input delimiter (default: detect)",
     )
     inspect_parser.add_argument(
         "--encoding",
@@ -131,9 +130,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_parser.add_argument(
         "--delimiter",
-        default=",",
         metavar="CHAR",
-        help="input delimiter (default: comma)",
+        help="input delimiter (default: detect)",
     )
     validate_parser.add_argument(
         "--encoding",
@@ -210,9 +208,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     clean_parser.add_argument(
         "--delimiter",
-        default=",",
         metavar="CHAR",
-        help="input delimiter (default: comma)",
+        help="input delimiter (default: detect)",
     )
     clean_parser.add_argument(
         "--encoding",

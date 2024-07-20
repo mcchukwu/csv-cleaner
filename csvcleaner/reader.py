@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 
 from .charsets import check_encoding
-from .delimiters import check_delimiter
+from .delimiters import check_delimiter, sniff_delimiter
 from .errors import DataError, UsageError
 from .models import Table
 
@@ -16,10 +16,11 @@ class EmptyFileError(DataError):
 def read_table(
     path: Path,
     *,
-    delimiter: str = ",",
+    delimiter: str | None = None,
     encoding: str = "utf-8",
 ) -> Table:
-    delimiter = check_delimiter(delimiter)
+    if delimiter is not None:
+        delimiter = check_delimiter(delimiter)
     encoding = check_encoding(encoding)
     try:
         handle = path.open("r", encoding=encoding, newline="")
@@ -31,8 +32,12 @@ def read_table(
         raise UsageError(f"cannot read {path}: {exc.strerror or exc}") from exc
 
     with handle:
-        reader = csv.reader(handle, delimiter=delimiter, strict=True)
         try:
+            if delimiter is None:
+                sample = handle.read(4096)
+                handle.seek(0)
+                delimiter = sniff_delimiter(sample)
+            reader = csv.reader(handle, delimiter=delimiter, strict=True)
             headers = next(reader)
             if headers and headers[0].startswith("\ufeff"):
                 headers[0] = headers[0][1:]
