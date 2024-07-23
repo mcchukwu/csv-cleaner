@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import io
 from pathlib import Path
 
 from .charsets import check_encoding
@@ -33,14 +34,15 @@ def read_table(
 
     with handle:
         try:
+            text = handle.read().removeprefix("\ufeff")
             if delimiter is None:
-                sample = handle.read(4096)
-                handle.seek(0)
-                delimiter = sniff_delimiter(sample)
-            reader = csv.reader(handle, delimiter=delimiter, strict=True)
+                delimiter = sniff_delimiter(text)
+            reader = csv.reader(
+                io.StringIO(text, newline=""),
+                delimiter=delimiter,
+                strict=True,
+            )
             headers = next(reader)
-            if headers and headers[0].startswith("\ufeff"):
-                headers[0] = headers[0][1:]
             rows = [tuple(row) for row in reader if row]
         except StopIteration as exc:
             raise EmptyFileError(f"file is empty: {path}") from exc
