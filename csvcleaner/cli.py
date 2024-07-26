@@ -8,6 +8,7 @@ from pathlib import Path
 from . import __version__
 from .clean import (
     apply_case,
+    check_overwrite,
     count_changed_rows,
     dedupe,
     drop_incomplete,
@@ -228,6 +229,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="report what would change without writing a file",
     )
+    clean_parser.add_argument(
+        "--force",
+        action="store_true",
+        help="replace an existing output file",
+    )
     return parser
 
 
@@ -375,6 +381,7 @@ def run(args: argparse.Namespace) -> int:
             else:
                 print(f"Would write {current.row_count} rows")
         else:
+            check_overwrite(args.output, force=args.force)
             write_table(
                 current,
                 args.output,

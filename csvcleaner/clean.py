@@ -54,6 +54,13 @@ def count_changed_rows(original: Table, cleaned: Table) -> int:
     )
 
 
+def check_overwrite(path: Path, *, force: bool) -> None:
+    if path.is_file() and not force:
+        raise UsageError(
+            f"output already exists: {path} (use --force to replace)"
+        )
+
+
 def drop_incomplete(
     table: Table,
     required: list[str],
