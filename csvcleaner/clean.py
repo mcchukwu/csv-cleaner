@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import csv
+import os
 import re
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -32,18 +34,33 @@ def write_table(
     delimiter = check_delimiter(delimiter)
     encoding = check_encoding(encoding)
     try:
-        with path.open("w", encoding=encoding, newline="") as handle:
-            writer = csv.writer(handle, delimiter=delimiter)
-            writer.writerow(table.headers)
-            writer.writerows(table.rows)
-    except IsADirectoryError as exc:
-        raise UsageError(f"not a file: {path}") from exc
+        fd, name = tempfile.mkstemp(
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+        )
     except FileNotFoundError as exc:
         raise UsageError(
             f"output directory does not exist: {path.parent}"
         ) from exc
+    except IsADirectoryError as exc:
+        raise UsageError(f"not a file: {path}") from exc
     except OSError as exc:
         raise UsageError(f"cannot write {path}: {exc.strerror or exc}") from exc
+
+    temp_path = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding=encoding, newline="") as handle:
+            writer = csv.writer(handle, delimiter=delimiter)
+            writer.writerow(table.headers)
+            writer.writerows(table.rows)
+        os.replace(temp_path, path)
+    except IsADirectoryError as exc:
+        raise UsageError(f"not a file: {path}") from exc
+    except OSError as exc:
+        raise UsageError(f"cannot write {path}: {exc.strerror or exc}") from exc
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def count_changed_rows(original: Table, cleaned: Table) -> int:
