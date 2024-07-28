@@ -78,6 +78,30 @@ def check_overwrite(path: Path, *, force: bool) -> None:
         )
 
 
+def check_output_path(input_path: Path, output_path: Path) -> None:
+    if output_path.exists() and output_path.is_dir():
+        raise UsageError(f"not a file: {output_path}")
+
+    try:
+        same_file = (
+            output_path.exists()
+            and os.path.samefile(input_path, output_path)
+        )
+    except OSError:
+        same_file = False
+    if same_file or input_path.resolve() == output_path.resolve():
+        raise UsageError("output cannot be the input file")
+
+    parent = output_path.parent
+    if not parent.is_dir():
+        raise UsageError(f"output directory does not exist: {parent}")
+    if not os.access(parent, os.W_OK):
+        raise UsageError(
+            f"cannot write {output_path}: "
+            f"directory is not writable: {parent}"
+        )
+
+
 def drop_incomplete(
     table: Table,
     required: list[str],

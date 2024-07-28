@@ -8,6 +8,7 @@ from pathlib import Path
 from . import __version__
 from .clean import (
     apply_case,
+    check_output_path,
     check_overwrite,
     count_changed_rows,
     dedupe,
@@ -331,6 +332,9 @@ def run(args: argparse.Namespace) -> int:
                 "--output is required unless --dry-run is used"
             )
         check_delimiter(args.out_delimiter)
+        if not args.dry_run:
+            check_output_path(args.path, args.output)
+            check_overwrite(args.output, force=args.force)
         table = read_table(
             args.path,
             delimiter=args.delimiter,
@@ -381,7 +385,6 @@ def run(args: argparse.Namespace) -> int:
             else:
                 print(f"Would write {current.row_count} rows")
         else:
-            check_overwrite(args.output, force=args.force)
             write_table(
                 current,
                 args.output,
