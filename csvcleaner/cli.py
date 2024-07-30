@@ -24,7 +24,14 @@ from .delimiters import check_delimiter
 from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .inspect import print_inspection
 from .reader import read_table
-from .report import inspection_payload, print_summary, summarise
+from .report import (
+    check_report_path,
+    inspection_payload,
+    print_summary,
+    report_payload,
+    summarise,
+    write_report,
+)
 from .validate import (
     check_dates,
     check_emails,
@@ -53,6 +60,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="show columns and row count",
     )
     inspect_parser.add_argument("path", type=Path, help="CSV file to inspect")
+    inspect_parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="PATH",
+        help="write the summary as JSON",
+    )
     inspect_parser.add_argument(
         "--missing",
         action="store_true",
@@ -95,6 +108,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="check required columns",
     )
     validate_parser.add_argument("path", type=Path, help="CSV file to validate")
+    validate_parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="PATH",
+        help="write the summary as JSON",
+    )
     validate_parser.add_argument(
         "--required",
         action="append",
@@ -147,6 +166,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="trim values and write a new file",
     )
     clean_parser.add_argument("path", type=Path, help="CSV file to clean")
+    clean_parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="PATH",
+        help="write the summary as JSON",
+    )
     clean_parser.add_argument(
         "--output",
         type=Path,
@@ -240,6 +265,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
+        if args.report is not None:
+            check_report_path(args.path, args.report)
         table = read_table(
             args.path,
             delimiter=args.delimiter,
@@ -254,6 +281,11 @@ def run(args: argparse.Namespace) -> int:
                 column=args.column,
             )
             print(json.dumps(payload, indent=2))
+            if args.report is not None:
+                write_report(
+                    args.report,
+                    report_payload("inspect", table, summarise(table)),
+                )
             return EXIT_OK
         print_inspection(
             table,
@@ -268,9 +300,17 @@ def run(args: argparse.Namespace) -> int:
             print()
             print_column_values(table, index)
         print()
-        print_summary(summarise(table))
+        summary = summarise(table)
+        print_summary(summary)
+        if args.report is not None:
+            write_report(
+                args.report,
+                report_payload("inspect", table, summary),
+            )
         return EXIT_OK
     if args.command == "validate":
+        if args.report is not None:
+            check_report_path(args.path, args.report)
         table = read_table(
             args.path,
             delimiter=args.delimiter,
@@ -324,9 +364,17 @@ def run(args: argparse.Namespace) -> int:
         invalid = 0 if ok else table.row_count
         if ok:
             invalid = len(invalid_records)
-        print_summary(summarise(table, invalid=invalid))
+        summary = summarise(table, invalid=invalid)
+        print_summary(summary)
+        if args.report is not None:
+            write_report(
+                args.report,
+                report_payload("validate", table, summary),
+            )
         return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
+        if args.report is not None:
+            check_report_path(args.path, args.report)
         if args.output is None and not args.dry_run:
             raise UsageError(
                 "--output is required unless --dry-run is used"
@@ -394,13 +442,23 @@ def run(args: argparse.Namespace) -> int:
             print(f"Wrote {current.row_count} rows to {args.output}")
 
         print()
-        print_summary(
-            summarise(
-                prepared,
-                invalid=dropped,
-                changed=changed,
-            )
+        summary = summarise(
+            prepared,
+            invalid=dropped,
+            changed=changed,
         )
+        print_summary(summary)
+        if args.report is not None:
+            write_report(
+                args.report,
+                report_payload(
+                    "clean",
+                    table,
+                    summary,
+                    output=args.output,
+                    dry_run=args.dry_run,
+                ),
+            )
         return EXIT_OK
     raise UsageError(f"unknown command: {args.command}")
 

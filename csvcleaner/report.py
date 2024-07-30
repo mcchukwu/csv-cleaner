@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from .columns import (
     SAMPLE_LIMIT,
@@ -9,6 +11,7 @@ from .columns import (
     value_counts,
 )
 from .duplicates import find_duplicates
+from .errors import UsageError
 from .inspect import missing_count
 from .models import Table
 
@@ -47,6 +50,54 @@ def summary_payload(summary: Summary) -> dict[str, int]:
         "invalid": summary.invalid,
         "changed": summary.changed,
     }
+
+
+def report_payload(
+    command: str,
+    table: Table,
+    summary: Summary,
+    *,
+    output: Path | None = None,
+    dry_run: bool = False,
+) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "command": command,
+        "file": str(table.path),
+        "rows": summary.rows,
+        "duplicates": summary.duplicates,
+        "invalid": summary.invalid,
+        "changed": summary.changed,
+    }
+    if command == "clean":
+        payload["dry_run"] = dry_run
+        if output is not None:
+            payload["output"] = str(output)
+    return payload
+
+
+def check_report_path(input_path: Path, report_path: Path) -> None:
+    if report_path.resolve() == input_path.resolve():
+        raise UsageError("report cannot be the input file")
+    if report_path.exists() and report_path.is_dir():
+        raise UsageError(f"not a file: {report_path}")
+
+
+def write_report(path: Path, payload: dict[str, object]) -> None:
+    try:
+        path.write_text(
+            json.dumps(payload, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    except IsADirectoryError as exc:
+        raise UsageError(f"not a file: {path}") from exc
+    except FileNotFoundError as exc:
+        raise UsageError(
+            f"report directory does not exist: {path.parent}"
+        ) from exc
+    except OSError as exc:
+        raise UsageError(
+            f"cannot write report {path}: {exc.strerror or exc}"
+        ) from exc
 
 
 def inspection_payload(
