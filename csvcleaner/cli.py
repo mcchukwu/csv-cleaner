@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
 from . import __version__
@@ -67,6 +69,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="write the summary as JSON",
     )
     inspect_parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="print only errors",
+    )
+    inspect_parser.add_argument(
         "--missing",
         action="store_true",
         help="show missing value counts",
@@ -113,6 +120,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="PATH",
         help="write the summary as JSON",
+    )
+    validate_parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="print only errors",
     )
     validate_parser.add_argument(
         "--required",
@@ -171,6 +183,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         metavar="PATH",
         help="write the summary as JSON",
+    )
+    clean_parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="print only errors",
     )
     clean_parser.add_argument(
         "--output",
@@ -467,6 +484,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if getattr(args, "quiet", False):
+            with redirect_stdout(io.StringIO()):
+                return run(args)
         return run(args)
     except DataError as exc:
         print(f"error: {exc}", file=sys.stderr)
