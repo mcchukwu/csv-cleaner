@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,8 @@ from .duplicates import find_duplicates
 from .errors import UsageError
 from .inspect import missing_count
 from .models import Table
+
+logger = logging.getLogger("csvcleaner")
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,7 @@ def write_report(path: Path, payload: dict[str, object]) -> None:
             json.dumps(payload, indent=2) + "\n",
             encoding="utf-8",
         )
+        logger.info("wrote report to %s", path)
     except IsADirectoryError as exc:
         raise UsageError(f"not a file: {path}") from exc
     except FileNotFoundError as exc:

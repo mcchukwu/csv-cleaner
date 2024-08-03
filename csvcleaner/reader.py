@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 from pathlib import Path
 
 from .charsets import check_encoding
 from .delimiters import check_delimiter, sniff_delimiter
 from .errors import DataError, UsageError
 from .models import Table
+
+logger = logging.getLogger("csvcleaner")
 
 
 class EmptyFileError(DataError):
@@ -37,6 +40,7 @@ def read_table(
             text = handle.read().removeprefix("\ufeff")
             if delimiter is None:
                 delimiter = sniff_delimiter(text)
+                logger.info("detected delimiter %r", delimiter)
             reader = csv.reader(
                 io.StringIO(text, newline=""),
                 delimiter=delimiter,
@@ -51,4 +55,5 @@ def read_table(
         except csv.Error as exc:
             raise DataError(f"could not parse {path}: {exc}") from exc
 
+    logger.info("read %d rows from %s", len(rows), path)
     return Table(path=path, headers=tuple(headers), rows=tuple(rows))

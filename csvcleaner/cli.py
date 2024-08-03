@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import logging
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -44,6 +45,8 @@ from .validate import (
     print_validation,
 )
 
+logger = logging.getLogger("csvcleaner")
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -72,6 +75,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--quiet",
         action="store_true",
         help="print only errors",
+    )
+    inspect_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="log each phase to stderr",
     )
     inspect_parser.add_argument(
         "--missing",
@@ -125,6 +133,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--quiet",
         action="store_true",
         help="print only errors",
+    )
+    validate_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="log each phase to stderr",
     )
     validate_parser.add_argument(
         "--required",
@@ -188,6 +201,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--quiet",
         action="store_true",
         help="print only errors",
+    )
+    clean_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="log each phase to stderr",
     )
     clean_parser.add_argument(
         "--output",
@@ -282,6 +300,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
+        logger.info("inspecting %s", args.path)
         if args.report is not None:
             check_report_path(args.path, args.report)
         table = read_table(
@@ -326,6 +345,7 @@ def run(args: argparse.Namespace) -> int:
             )
         return EXIT_OK
     if args.command == "validate":
+        logger.info("validating %s", args.path)
         if args.report is not None:
             check_report_path(args.path, args.report)
         table = read_table(
@@ -390,6 +410,7 @@ def run(args: argparse.Namespace) -> int:
             )
         return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
+        logger.info("cleaning %s", args.path)
         if args.report is not None:
             check_report_path(args.path, args.report)
         if args.output is None and not args.dry_run:
@@ -406,12 +427,15 @@ def run(args: argparse.Namespace) -> int:
             encoding=args.encoding,
         )
         prepared = trim_table(table)
+        logger.info("trimmed values")
         prepared = apply_case(
             prepared,
             lower=args.lower,
             upper=args.upper,
             title=args.title,
         )
+        if args.lower or args.upper or args.title:
+            logger.info("applied case changes")
         changed = count_changed_rows(table, prepared)
         current = prepared
         dropped = 0
@@ -422,6 +446,7 @@ def run(args: argparse.Namespace) -> int:
                     "--drop-incomplete needs at least one --required-field"
                 )
             current, dropped = drop_incomplete(current, args.required_field)
+            logger.info("dropped %d incomplete rows", dropped)
             label = "row" if dropped == 1 else "rows"
             print(f"Dropped {dropped} incomplete {label}")
         elif args.required_field:
@@ -431,31 +456,38 @@ def run(args: argparse.Namespace) -> int:
 
         if args.dedupe:
             current, removed = dedupe(current)
+            logger.info("removed %d duplicate rows", removed)
             label = "row" if removed == 1 else "rows"
             print(f"Removed {removed} duplicate {label}")
 
         if args.columns is not None:
             current = select_columns(current, args.columns)
+            logger.info("selected columns")
 
         if args.rename:
             current = rename_columns(current, args.rename)
+            logger.info("renamed columns")
 
         if args.normalise_headers:
             current = normalise_headers(current)
+            logger.info("normalised headers")
 
         if args.dry_run:
+            logger.info("dry run: no file written")
             print("Dry run: no file written")
             if args.output is not None:
                 print(f"Would write {current.row_count} rows to {args.output}")
             else:
                 print(f"Would write {current.row_count} rows")
         else:
+            logger.info("writing %s", args.output)
             write_table(
                 current,
                 args.output,
                 delimiter=args.out_delimiter,
                 encoding=args.encoding,
             )
+            logger.info("wrote %d rows", current.row_count)
             print(f"Wrote {current.row_count} rows to {args.output}")
 
         print()
@@ -480,9 +512,27 @@ def run(args: argparse.Namespace) -> int:
     raise UsageError(f"unknown command: {args.command}")
 
 
+def configure_logging(verbose: bool, quiet: bool) -> None:
+    logger.handlers.clear()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+    if quiet:
+        logger.setLevel(logging.ERROR)
+    elif verbose:
+        logger.setLevel(logging.INFO)
+    else:
+        logger.setLevel(logging.WARNING)
+    logger.propagate = False
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    configure_logging(
+        getattr(args, "verbose", False),
+        getattr(args, "quiet", False),
+    )
     try:
         if getattr(args, "quiet", False):
             with redirect_stdout(io.StringIO()):
