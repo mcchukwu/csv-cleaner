@@ -25,6 +25,7 @@ from .clean import (
 from .columns import find_column, print_column_stats, print_column_values
 from .delimiters import check_delimiter
 from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
+from .filters import filter_rows
 from .inspect import print_inspection
 from .reader import read_table
 from .report import (
@@ -80,6 +81,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose",
         action="store_true",
         help="log each phase to stderr",
+    )
+    inspect_parser.add_argument(
+        "--where",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="keep rows where a column matches (repeatable)",
     )
     inspect_parser.add_argument(
         "--missing",
@@ -138,6 +146,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose",
         action="store_true",
         help="log each phase to stderr",
+    )
+    validate_parser.add_argument(
+        "--where",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="keep rows where a column matches (repeatable)",
     )
     validate_parser.add_argument(
         "--required",
@@ -206,6 +221,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--verbose",
         action="store_true",
         help="log each phase to stderr",
+    )
+    clean_parser.add_argument(
+        "--where",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="keep rows where a column matches (repeatable)",
     )
     clean_parser.add_argument(
         "--output",
@@ -308,6 +330,8 @@ def run(args: argparse.Namespace) -> int:
             delimiter=args.delimiter,
             encoding=args.encoding,
         )
+        table = filter_rows(table, args.where)
+        logger.info("kept %d rows", table.row_count)
         if args.json:
             payload = inspection_payload(
                 table,
@@ -353,6 +377,8 @@ def run(args: argparse.Namespace) -> int:
             delimiter=args.delimiter,
             encoding=args.encoding,
         )
+        table = filter_rows(table, args.where)
+        logger.info("kept %d rows", table.row_count)
         checks = check_required_columns(table, args.required)
         ok = print_validation(checks)
 
@@ -426,6 +452,8 @@ def run(args: argparse.Namespace) -> int:
             delimiter=args.delimiter,
             encoding=args.encoding,
         )
+        table = filter_rows(table, args.where)
+        logger.info("kept %d rows", table.row_count)
         prepared = trim_table(table)
         logger.info("trimmed values")
         prepared = apply_case(
