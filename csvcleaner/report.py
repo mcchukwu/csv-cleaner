@@ -40,10 +40,14 @@ def summarise(table: Table, *, invalid: int = 0, changed: int = 0) -> Summary:
 
 def print_summary(summary: Summary) -> None:
     print("Summary")
-    print(f"  rows processed: {summary.rows}")
-    print(f"  duplicates found: {summary.duplicates}")
-    print(f"  invalid rows: {summary.invalid}")
-    print(f"  rows changed: {summary.changed}")
+    entries = (
+        ("rows processed", summary.rows),
+        ("duplicates found", summary.duplicates),
+        ("invalid rows", summary.invalid),
+        ("rows changed", summary.changed),
+    )
+    for label, value in entries:
+        print(f"  {label + ':':<18}{value}")
 
 
 def summary_payload(summary: Summary) -> dict[str, int]:
