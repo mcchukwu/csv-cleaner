@@ -16,6 +16,7 @@ from .clean import (
     count_changed_rows,
     dedupe,
     drop_incomplete,
+    fill_empty,
     normalise_headers,
     limit_rows,
     rename_columns,
@@ -266,6 +267,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="remove repeated rows after trimming",
     )
     clean_parser.add_argument(
+        "--empty-as",
+        metavar="VALUE",
+        help="write this value in place of blank cells",
+    )
+    clean_parser.add_argument(
         "--lower",
         action="append",
         default=[],
@@ -477,7 +483,10 @@ def run(args: argparse.Namespace) -> int:
         )
         if args.lower or args.upper or args.title:
             logger.info("applied case changes")
-        changed = count_changed_rows(table, prepared)
+        comparison = prepared
+        if args.empty_as is not None:
+            comparison = fill_empty(comparison, args.empty_as)
+        changed = count_changed_rows(table, comparison)
         current = prepared
         dropped = 0
 
@@ -500,6 +509,10 @@ def run(args: argparse.Namespace) -> int:
             logger.info("removed %d duplicate rows", removed)
             label = "row" if removed == 1 else "rows"
             print(f"Removed {removed} duplicate {label}")
+
+        if args.empty_as is not None:
+            current = fill_empty(current, args.empty_as)
+            logger.info("filled empty values")
 
         if args.sort is not None:
             current = sort_rows(current, args.sort)

@@ -24,6 +24,17 @@ def trim_table(table: Table) -> Table:
     return Table(path=table.path, headers=headers, rows=rows)
 
 
+def fill_empty(table: Table, placeholder: str) -> Table:
+    rows = tuple(
+        tuple(
+            placeholder if not cell.strip() else cell
+            for cell in row
+        )
+        for row in table.rows
+    )
+    return Table(path=table.path, headers=table.headers, rows=rows)
+
+
 def write_table(
     table: Table,
     path: Path,
