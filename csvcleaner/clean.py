@@ -128,6 +128,17 @@ def dedupe(table: Table) -> tuple[Table, int]:
     return Table(path=table.path, headers=table.headers, rows=tuple(rows)), removed
 
 
+def sort_rows(table: Table, name: str) -> Table:
+    index = find_column(table, name)
+    rows = tuple(
+        sorted(
+            table.rows,
+            key=lambda row: value_at(row, index).strip(),
+        )
+    )
+    return Table(path=table.path, headers=table.headers, rows=rows)
+
+
 def transform_column(
     table: Table,
     index: int,

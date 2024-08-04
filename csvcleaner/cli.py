@@ -19,6 +19,7 @@ from .clean import (
     normalise_headers,
     rename_columns,
     select_columns,
+    sort_rows,
     trim_table,
     write_table,
 )
@@ -228,6 +229,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         metavar="NAME=VALUE",
         help="keep rows where a column matches (repeatable)",
+    )
+    clean_parser.add_argument(
+        "--sort",
+        metavar="NAME",
+        help="sort rows by a column",
     )
     clean_parser.add_argument(
         "--output",
@@ -487,6 +493,10 @@ def run(args: argparse.Namespace) -> int:
             logger.info("removed %d duplicate rows", removed)
             label = "row" if removed == 1 else "rows"
             print(f"Removed {removed} duplicate {label}")
+
+        if args.sort is not None:
+            current = sort_rows(current, args.sort)
+            logger.info("sorted rows by %s", args.sort)
 
         if args.columns is not None:
             current = select_columns(current, args.columns)
