@@ -17,6 +17,7 @@ from .clean import (
     dedupe,
     drop_incomplete,
     normalise_headers,
+    limit_rows,
     rename_columns,
     select_columns,
     sort_rows,
@@ -234,6 +235,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--sort",
         metavar="NAME",
         help="sort rows by a column",
+    )
+    clean_parser.add_argument(
+        "--limit",
+        type=int,
+        metavar="N",
+        help="keep the first N rows after filtering and sorting",
     )
     clean_parser.add_argument(
         "--output",
@@ -497,6 +504,10 @@ def run(args: argparse.Namespace) -> int:
         if args.sort is not None:
             current = sort_rows(current, args.sort)
             logger.info("sorted rows by %s", args.sort)
+
+        if args.limit is not None:
+            current = limit_rows(current, args.limit)
+            logger.info("limited to %d rows", current.row_count)
 
         if args.columns is not None:
             current = select_columns(current, args.columns)

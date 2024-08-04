@@ -139,6 +139,16 @@ def sort_rows(table: Table, name: str) -> Table:
     return Table(path=table.path, headers=table.headers, rows=rows)
 
 
+def limit_rows(table: Table, count: int) -> Table:
+    if count < 0:
+        raise UsageError("--limit cannot be negative")
+    return Table(
+        path=table.path,
+        headers=table.headers,
+        rows=table.rows[:count],
+    )
+
+
 def transform_column(
     table: Table,
     index: int,
