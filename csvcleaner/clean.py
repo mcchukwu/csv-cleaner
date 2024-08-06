@@ -139,6 +139,23 @@ def dedupe(table: Table) -> tuple[Table, int]:
     return Table(path=table.path, headers=table.headers, rows=tuple(rows)), removed
 
 
+def unique_rows(table: Table, name: str) -> tuple[Table, int]:
+    index = find_column(table, name)
+    seen: set[str] = set()
+    rows: list[tuple[str, ...]] = []
+    for row in table.rows:
+        key = value_at(row, index).strip()
+        if not key:
+            rows.append(row)
+            continue
+        if key in seen:
+            continue
+        seen.add(key)
+        rows.append(row)
+    removed = table.row_count - len(rows)
+    return Table(path=table.path, headers=table.headers, rows=tuple(rows)), removed
+
+
 def sort_rows(table: Table, name: str) -> Table:
     index = find_column(table, name)
     rows = tuple(

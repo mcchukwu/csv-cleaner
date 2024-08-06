@@ -23,6 +23,7 @@ from .clean import (
     select_columns,
     sort_rows,
     trim_table,
+    unique_rows,
     write_table,
 )
 from .columns import find_column, print_column_stats, print_column_values
@@ -272,6 +273,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="write this value in place of blank cells",
     )
     clean_parser.add_argument(
+        "--unique",
+        metavar="NAME",
+        help="keep the first row for each value in a column",
+    )
+    clean_parser.add_argument(
         "--lower",
         action="append",
         default=[],
@@ -509,6 +515,12 @@ def run(args: argparse.Namespace) -> int:
             logger.info("removed %d duplicate rows", removed)
             label = "row" if removed == 1 else "rows"
             print(f"Removed {removed} duplicate {label}")
+
+        if args.unique is not None:
+            current, removed_keys = unique_rows(current, args.unique)
+            logger.info("removed %d duplicate keys", removed_keys)
+            label = "key" if removed_keys == 1 else "keys"
+            print(f"Removed {removed_keys} duplicate {label}")
 
         if args.empty_as is not None:
             current = fill_empty(current, args.empty_as)
