@@ -333,6 +333,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="output delimiter (default: comma)",
     )
     clean_parser.add_argument(
+        "--newline",
+        type=str.lower,
+        choices=("lf", "crlf"),
+        default="crlf",
+        help="output line ending (default: crlf)",
+    )
+    clean_parser.add_argument(
         "--dry-run",
         action="store_true",
         help="report what would change without writing a file",
@@ -560,6 +567,7 @@ def run(args: argparse.Namespace) -> int:
                 args.output,
                 delimiter=args.out_delimiter,
                 encoding=args.encoding,
+                line_ending="\n" if args.newline == "lf" else "\r\n",
             )
             logger.info("wrote %d rows", current.row_count)
             print(f"Wrote {current.row_count} rows to {args.output}")

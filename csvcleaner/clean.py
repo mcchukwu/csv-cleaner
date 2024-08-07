@@ -41,9 +41,12 @@ def write_table(
     *,
     delimiter: str = ",",
     encoding: str = "utf-8",
+    line_ending: str = "\r\n",
 ) -> None:
     delimiter = check_delimiter(delimiter)
     encoding = check_encoding(encoding)
+    if line_ending not in ("\n", "\r\n"):
+        raise UsageError("line ending must be LF or CRLF")
     try:
         fd, name = tempfile.mkstemp(
             dir=path.parent,
@@ -62,7 +65,11 @@ def write_table(
     temp_path = Path(name)
     try:
         with os.fdopen(fd, "w", encoding=encoding, newline="") as handle:
-            writer = csv.writer(handle, delimiter=delimiter)
+            writer = csv.writer(
+                handle,
+                delimiter=delimiter,
+                lineterminator=line_ending,
+            )
             writer.writerow(table.headers)
             writer.writerows(table.rows)
         os.replace(temp_path, path)
