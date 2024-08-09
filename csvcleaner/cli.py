@@ -423,6 +423,7 @@ def run(args: argparse.Namespace) -> int:
                 "Required fields",
                 field_issues,
                 none_message="no blank values",
+                path=table.path,
             )
 
         if args.email:
@@ -433,6 +434,7 @@ def run(args: argparse.Namespace) -> int:
                 "Emails",
                 email_issues,
                 none_message="no invalid addresses",
+                path=table.path,
             )
 
         if args.date:
@@ -443,6 +445,7 @@ def run(args: argparse.Namespace) -> int:
                 "Dates",
                 date_issues,
                 none_message="no invalid dates",
+                path=table.path,
             )
 
         if args.number:
@@ -453,6 +456,7 @@ def run(args: argparse.Namespace) -> int:
                 "Numbers",
                 number_issues,
                 none_message="no invalid numbers",
+                path=table.path,
             )
 
         print()

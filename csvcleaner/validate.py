@@ -4,6 +4,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from .columns import find_column
 from .inspect import value_at
@@ -25,6 +26,7 @@ class RowIssue:
     record: int
     column: str
     message: str
+    column_index: int
 
 
 def check_required_columns(
@@ -71,7 +73,12 @@ def check_required_fields(
         for record, row in enumerate(table.rows, start=2):
             if not value_at(row, index).strip():
                 issues.append(
-                    RowIssue(record=record, column=column, message="is empty")
+                    RowIssue(
+                        record=record,
+                        column=column,
+                        message="is empty",
+                        column_index=index + 1,
+                    )
                 )
     return tuple(sorted(issues, key=lambda issue: (issue.record, issue.column)))
 
@@ -81,13 +88,18 @@ def print_issues(
     issues: tuple[RowIssue, ...],
     *,
     none_message: str,
+    path: Path,
 ) -> None:
     print(title)
     if not issues:
         print(f"  {none_message}")
         return
     for issue in issues:
-        print(f"  record {issue.record}: {issue.column} {issue.message}")
+        print(
+            f"  {path}: record {issue.record}: "
+            f"{issue.column} {issue.message} "
+            f"(column {issue.column_index})"
+        )
 
 
 def check_emails(
@@ -121,6 +133,7 @@ def _check_column(
                         record=record,
                         column=column,
                         message=f"{value!r} {message}",
+                        column_index=index + 1,
                     )
                 )
     return tuple(sorted(issues, key=lambda issue: (issue.record, issue.column)))
