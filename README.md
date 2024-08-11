@@ -150,6 +150,9 @@ found, invalid rows and rows changed.
 headers, surrounding whitespace, missing values and one exact duplicate. It is
 not real contact data.
 
+`sample_data/semicolon_bom.csv` is a smaller fictional export that uses
+semicolons and starts with a UTF-8 BOM.
+
 ## Limits
 
 - Input defaults to UTF-8. Use `--encoding` for another codec.
