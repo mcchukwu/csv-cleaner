@@ -17,8 +17,8 @@ from .clean import (
     dedupe,
     drop_incomplete,
     fill_empty,
-    normalise_headers,
     limit_rows,
+    normalise_headers,
     rename_columns,
     select_columns,
     sort_rows,
@@ -31,8 +31,10 @@ from .delimiters import check_delimiter
 from .errors import EXIT_DATA, EXIT_OK, EXIT_USAGE, DataError, UsageError
 from .filters import filter_rows
 from .inspect import print_inspection
+from .models import Table
 from .reader import read_table
 from .report import (
+    Summary,
     check_report_path,
     inspection_payload,
     print_summary,
@@ -51,6 +53,79 @@ from .validate import (
 )
 
 logger = logging.getLogger("csvcleaner")
+
+
+def add_common_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--report",
+        type=Path,
+        metavar="PATH",
+        help="write the summary as JSON",
+    )
+    parser.add_argument(
+        "--quiet",
+        action="store_true",
+        help="print only errors",
+    )
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="log each phase to stderr",
+    )
+    parser.add_argument(
+        "--where",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="keep rows where a column matches (repeatable)",
+    )
+    parser.add_argument(
+        "--delimiter",
+        metavar="CHAR",
+        help="input delimiter (default: detect)",
+    )
+    parser.add_argument(
+        "--encoding",
+        default="utf-8",
+        metavar="NAME",
+        help="text encoding (default: utf-8)",
+    )
+
+
+def load_table(args: argparse.Namespace) -> Table:
+    if args.report is not None:
+        check_report_path(args.path, args.report)
+    table = read_table(
+        args.path,
+        delimiter=args.delimiter,
+        encoding=args.encoding,
+    )
+    table = filter_rows(table, args.where)
+    logger.info("kept %d rows", table.row_count)
+    return table
+
+
+def finish_report(
+    args: argparse.Namespace,
+    command: str,
+    table: Table,
+    summary: Summary,
+    *,
+    output: Path | None = None,
+    dry_run: bool = False,
+) -> None:
+    if args.report is None:
+        return
+    write_report(
+        args.report,
+        report_payload(
+            command,
+            table,
+            summary,
+            output=output,
+            dry_run=dry_run,
+        ),
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -86,29 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     inspect_parser.add_argument("path", type=Path, help="CSV file to inspect")
-    inspect_parser.add_argument(
-        "--report",
-        type=Path,
-        metavar="PATH",
-        help="write the summary as JSON",
-    )
-    inspect_parser.add_argument(
-        "--quiet",
-        action="store_true",
-        help="print only errors",
-    )
-    inspect_parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="log each phase to stderr",
-    )
-    inspect_parser.add_argument(
-        "--where",
-        action="append",
-        default=[],
-        metavar="NAME=VALUE",
-        help="keep rows where a column matches (repeatable)",
-    )
+    add_common_options(inspect_parser)
     inspect_parser.add_argument(
         "--missing",
         action="store_true",
@@ -134,17 +187,6 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="print the inspection as JSON",
     )
-    inspect_parser.add_argument(
-        "--delimiter",
-        metavar="CHAR",
-        help="input delimiter (default: detect)",
-    )
-    inspect_parser.add_argument(
-        "--encoding",
-        default="utf-8",
-        metavar="NAME",
-        help="text encoding (default: utf-8)",
-    )
 
     validate_parser = subparsers.add_parser(
         "validate",
@@ -159,29 +201,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     validate_parser.add_argument("path", type=Path, help="CSV file to validate")
-    validate_parser.add_argument(
-        "--report",
-        type=Path,
-        metavar="PATH",
-        help="write the summary as JSON",
-    )
-    validate_parser.add_argument(
-        "--quiet",
-        action="store_true",
-        help="print only errors",
-    )
-    validate_parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="log each phase to stderr",
-    )
-    validate_parser.add_argument(
-        "--where",
-        action="append",
-        default=[],
-        metavar="NAME=VALUE",
-        help="keep rows where a column matches (repeatable)",
-    )
+    add_common_options(validate_parser)
     validate_parser.add_argument(
         "--required",
         action="append",
@@ -217,17 +237,6 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="column of numbers to check (repeatable)",
     )
-    validate_parser.add_argument(
-        "--delimiter",
-        metavar="CHAR",
-        help="input delimiter (default: detect)",
-    )
-    validate_parser.add_argument(
-        "--encoding",
-        default="utf-8",
-        metavar="NAME",
-        help="text encoding (default: utf-8)",
-    )
 
     clean_parser = subparsers.add_parser(
         "clean",
@@ -243,29 +252,7 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     clean_parser.add_argument("path", type=Path, help="CSV file to clean")
-    clean_parser.add_argument(
-        "--report",
-        type=Path,
-        metavar="PATH",
-        help="write the summary as JSON",
-    )
-    clean_parser.add_argument(
-        "--quiet",
-        action="store_true",
-        help="print only errors",
-    )
-    clean_parser.add_argument(
-        "--verbose",
-        action="store_true",
-        help="log each phase to stderr",
-    )
-    clean_parser.add_argument(
-        "--where",
-        action="append",
-        default=[],
-        metavar="NAME=VALUE",
-        help="keep rows where a column matches (repeatable)",
-    )
+    add_common_options(clean_parser)
     clean_parser.add_argument(
         "--sort",
         metavar="NAME",
@@ -349,17 +336,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="rename a column in the output (repeatable)",
     )
     clean_parser.add_argument(
-        "--delimiter",
-        metavar="CHAR",
-        help="input delimiter (default: detect)",
-    )
-    clean_parser.add_argument(
-        "--encoding",
-        default="utf-8",
-        metavar="NAME",
-        help="text encoding for reading and writing (default: utf-8)",
-    )
-    clean_parser.add_argument(
         "--out-delimiter",
         default=",",
         metavar="CHAR",
@@ -388,15 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
 def run(args: argparse.Namespace) -> int:
     if args.command == "inspect":
         logger.info("inspecting %s", args.path)
-        if args.report is not None:
-            check_report_path(args.path, args.report)
-        table = read_table(
-            args.path,
-            delimiter=args.delimiter,
-            encoding=args.encoding,
-        )
-        table = filter_rows(table, args.where)
-        logger.info("kept %d rows", table.row_count)
+        table = load_table(args)
         if args.json:
             payload = inspection_payload(
                 table,
@@ -406,11 +374,7 @@ def run(args: argparse.Namespace) -> int:
                 column=args.column,
             )
             print(json.dumps(payload, indent=2))
-            if args.report is not None:
-                write_report(
-                    args.report,
-                    report_payload("inspect", table, summarise(table)),
-                )
+            finish_report(args, "inspect", table, summarise(table))
             return EXIT_OK
         print_inspection(
             table,
@@ -427,23 +391,11 @@ def run(args: argparse.Namespace) -> int:
         print()
         summary = summarise(table)
         print_summary(summary)
-        if args.report is not None:
-            write_report(
-                args.report,
-                report_payload("inspect", table, summary),
-            )
+        finish_report(args, "inspect", table, summary)
         return EXIT_OK
     if args.command == "validate":
         logger.info("validating %s", args.path)
-        if args.report is not None:
-            check_report_path(args.path, args.report)
-        table = read_table(
-            args.path,
-            delimiter=args.delimiter,
-            encoding=args.encoding,
-        )
-        table = filter_rows(table, args.where)
-        logger.info("kept %d rows", table.row_count)
+        table = load_table(args)
         checks = check_required_columns(table, args.required)
         ok = print_validation(checks)
 
@@ -498,16 +450,10 @@ def run(args: argparse.Namespace) -> int:
             invalid = len(invalid_records)
         summary = summarise(table, invalid=invalid)
         print_summary(summary)
-        if args.report is not None:
-            write_report(
-                args.report,
-                report_payload("validate", table, summary),
-            )
+        finish_report(args, "validate", table, summary)
         return EXIT_OK if ok and not invalid_records else EXIT_DATA
     if args.command == "clean":
         logger.info("cleaning %s", args.path)
-        if args.report is not None:
-            check_report_path(args.path, args.report)
         if args.output is None and not args.dry_run:
             raise UsageError(
                 "--output is required unless --dry-run is used"
@@ -516,13 +462,7 @@ def run(args: argparse.Namespace) -> int:
         if not args.dry_run:
             check_output_path(args.path, args.output)
             check_overwrite(args.output, force=args.force)
-        table = read_table(
-            args.path,
-            delimiter=args.delimiter,
-            encoding=args.encoding,
-        )
-        table = filter_rows(table, args.where)
-        logger.info("kept %d rows", table.row_count)
+        table = load_table(args)
         prepared = trim_table(table)
         logger.info("trimmed values")
         prepared = apply_case(
@@ -616,17 +556,14 @@ def run(args: argparse.Namespace) -> int:
             changed=changed,
         )
         print_summary(summary)
-        if args.report is not None:
-            write_report(
-                args.report,
-                report_payload(
-                    "clean",
-                    table,
-                    summary,
-                    output=args.output,
-                    dry_run=args.dry_run,
-                ),
-            )
+        finish_report(
+            args,
+            "clean",
+            table,
+            summary,
+            output=args.output,
+            dry_run=args.dry_run,
+        )
         return EXIT_OK
     raise UsageError(f"unknown command: {args.command}")
 
