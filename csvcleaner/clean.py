@@ -17,10 +17,15 @@ from .models import Table
 
 def trim_table(table: Table) -> Table:
     headers = tuple(header.strip() for header in table.headers)
-    rows = tuple(
-        tuple(value.strip() for value in row)
-        for row in table.rows
-    )
+    width = len(headers)
+
+    def trim_row(row: tuple[str, ...]) -> tuple[str, ...]:
+        values = tuple(value.strip() for value in row)
+        if len(values) < width:
+            return values + ("",) * (width - len(values))
+        return values
+
+    rows = tuple(trim_row(row) for row in table.rows)
     return Table(path=table.path, headers=headers, rows=rows)
 
 
@@ -64,6 +69,13 @@ def write_table(
 
     temp_path = Path(name)
     try:
+        if path.exists() and not path.is_dir():
+            mode = path.stat().st_mode & 0o777
+        else:
+            current_umask = os.umask(0)
+            os.umask(current_umask)
+            mode = 0o666 & ~current_umask
+        os.chmod(temp_path, mode)
         with os.fdopen(fd, "w", encoding=encoding, newline="") as handle:
             writer = csv.writer(
                 handle,
@@ -219,7 +231,10 @@ def apply_case(
 
 
 def normalise_headers(table: Table) -> Table:
-    headers = tuple(snake_case(header) for header in table.headers)
+    headers = tuple(
+        snake_case(header) or f"column_{index + 1}"
+        for index, header in enumerate(table.headers)
+    )
     return Table(path=table.path, headers=headers, rows=table.rows)
 
 
