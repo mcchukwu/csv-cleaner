@@ -57,6 +57,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="csvcleaner",
         description="Inspect and clean CSV files.",
+        epilog=(
+            "examples:\n"
+            "  csvcleaner inspect sample_data/messy_contacts.csv --missing\n"
+            "  csvcleaner validate sample_data/messy_contacts.csv "
+            "--required Email --email Email\n"
+            "  csvcleaner clean sample_data/messy_contacts.csv "
+            "--output cleaned.csv\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument(
         "--version",
@@ -68,6 +77,13 @@ def build_parser() -> argparse.ArgumentParser:
     inspect_parser = subparsers.add_parser(
         "inspect",
         help="show columns and row count",
+        epilog=(
+            "examples:\n"
+            "  csvcleaner inspect data.csv\n"
+            "  csvcleaner inspect data.csv --missing --duplicates\n"
+            "  csvcleaner inspect data.csv --column City --stats --json\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     inspect_parser.add_argument("path", type=Path, help="CSV file to inspect")
     inspect_parser.add_argument(
@@ -133,6 +149,14 @@ def build_parser() -> argparse.ArgumentParser:
     validate_parser = subparsers.add_parser(
         "validate",
         help="check required columns",
+        epilog=(
+            "examples:\n"
+            "  csvcleaner validate data.csv --required Email\n"
+            "  csvcleaner validate data.csv "
+            "--required-field Email --email Email\n"
+            "  csvcleaner validate data.csv --date joined --number amount\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     validate_parser.add_argument("path", type=Path, help="CSV file to validate")
     validate_parser.add_argument(
@@ -208,6 +232,15 @@ def build_parser() -> argparse.ArgumentParser:
     clean_parser = subparsers.add_parser(
         "clean",
         help="trim values and write a new file",
+        epilog=(
+            "examples:\n"
+            "  csvcleaner clean data.csv --output cleaned.csv\n"
+            "  csvcleaner clean data.csv --output cleaned.csv "
+            "--force --dedupe --empty-as N/A\n"
+            "  csvcleaner clean data.csv --dry-run "
+            "--where City=Lagos --sort City --limit 10\n"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     clean_parser.add_argument("path", type=Path, help="CSV file to clean")
     clean_parser.add_argument(
