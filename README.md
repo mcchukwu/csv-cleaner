@@ -75,7 +75,7 @@ The input file is not changed.
 
 The order is: trim values, apply case changes, drop incomplete rows, remove
 full-row duplicates, apply unique keys, fill blanks, sort, limit, select
-columns, rename columns, normalise headers, then write.
+columns, rename columns, normalise headers, escape formulas, then write.
 
 - `--drop-incomplete` drops rows with a blank `--required-field`. Both options
   must be used together.
@@ -94,6 +94,9 @@ columns, rename columns, normalise headers, then write.
   columns.
 - `--normalise-headers` trims headers and converts them to snake_case. Blank
   headers become `column_1`, `column_2` and so on.
+- `--escape-formulas` prefixes data cells that start with `=`, `+`, `-` or `@`
+  with an apostrophe, so spreadsheet software treats them as text. Headers are
+  left alone and an already escaped cell is not prefixed again.
 - `--newline lf|crlf` chooses the output line ending; the default is CRLF.
 - `--delimiter CHAR` sets the input delimiter. When it is omitted, comma,
   semicolon, tab and pipe are detected.
@@ -169,6 +172,6 @@ semicolons and starts with a UTF-8 BOM.
 - Duplicate detection compares complete raw records. `--unique` compares
   trimmed values and ignores blank keys.
 - Reports are written directly and can replace an existing report file.
-- There is no spreadsheet formula protection. Values are written as data, but
-  a spreadsheet may still interpret a cell that starts with `=`, `+`, `-` or
-  `@`.
+- Spreadsheet formula protection is opt-in: use `--escape-formulas` when the
+  output will be opened in a spreadsheet. It also prefixes negative numbers,
+  because `-` is one of the characters a spreadsheet may evaluate.

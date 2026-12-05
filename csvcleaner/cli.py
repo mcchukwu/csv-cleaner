@@ -16,6 +16,7 @@ from .clean import (
     count_changed_rows,
     dedupe,
     drop_incomplete,
+    escape_formulas,
     fill_empty,
     limit_rows,
     normalise_headers,
@@ -324,6 +325,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="trim headers and convert them to snake_case",
     )
     clean_parser.add_argument(
+        "--escape-formulas",
+        action="store_true",
+        help="prefix cells that start with =, +, - or @ with an apostrophe",
+    )
+    clean_parser.add_argument(
         "--columns",
         metavar="NAME,NAME",
         help="keep and order these columns in the output",
@@ -529,6 +535,10 @@ def run(args: argparse.Namespace) -> int:
         if args.normalise_headers:
             current = normalise_headers(current)
             logger.info("normalised headers")
+
+        if args.escape_formulas:
+            current = escape_formulas(current)
+            logger.info("escaped spreadsheet formulas")
 
         if args.dry_run:
             logger.info("dry run: no file written")

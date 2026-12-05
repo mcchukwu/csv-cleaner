@@ -14,6 +14,8 @@ from .errors import UsageError
 from .inspect import value_at
 from .models import Table
 
+FORMULA_PREFIXES = ("=", "+", "-", "@")
+
 
 def trim_table(table: Table) -> Table:
     headers = tuple(header.strip() for header in table.headers)
@@ -33,6 +35,18 @@ def fill_empty(table: Table, placeholder: str) -> Table:
     rows = tuple(
         tuple(
             placeholder if not cell.strip() else cell
+            for cell in row
+        )
+        for row in table.rows
+    )
+    return Table(path=table.path, headers=table.headers, rows=rows)
+
+
+def escape_formulas(table: Table) -> Table:
+    # A leading apostrophe keeps spreadsheet software from evaluating the cell.
+    rows = tuple(
+        tuple(
+            f"'{cell}" if cell.startswith(FORMULA_PREFIXES) else cell
             for cell in row
         )
         for row in table.rows
